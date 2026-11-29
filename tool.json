@@ -1,16 +1,20 @@
 {
-  "id": "coolcode-tool-template",
-  "title": "CoolCode Tool Starter",
-  "description": "A browser-only example that trims lines and removes exact duplicates.",
-  "category": "security",
-  "tags": ["text", "lines", "duplicates"],
-  "icon": "scan-search",
-  "url": "/coolcode-tool-template/",
-  "source": "https://github.com/jsdyer/coolcode-tool-template",
+  "id": "domainsales",
+  "title": "Domain Sales",
+  "description": "Compare reported domain sales by extension or keyword using NameBio aggregates.",
+  "category": "money",
+  "tags": [
+    "domains",
+    "NameBio",
+    "sales"
+  ],
+  "icon": "history",
+  "url": "/domainsales/",
+  "source": "https://github.com/jsdyer/domainsales",
   "hosting": "project",
   "access": "browser",
   "data_info": {
     "mode": "local",
-    "detail": "The browser reads the text you paste and compares its lines."
+    "detail": "NameBio publishes aggregate domain sales by extension and retail sales by keyword."
   }
 }
