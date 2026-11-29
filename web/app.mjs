@@ -85,6 +85,11 @@ try {
   [edition, extensions] = await Promise.all([load("data/index.json"), load("data/extensions.json")]);
   get("capture").textContent = `Retrieved ${edition.retrieved} · ${count.format(edition.extensions)} extensions · ${count.format(edition.keywords)} retail keywords`;
   compare();
+  const preset = new URL(location.href).searchParams.get("keyword");
+  if (preset && preset.length <= 100) {
+    get("keyword").value = preset;
+    keyword();
+  }
 } catch (error) {
   get("capture").textContent = error.message;
 }
