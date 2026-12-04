@@ -39,12 +39,19 @@ def main():
 def exercise(page):
     assert ".ca" in page.locator("#extension-results").inner_text()
     page.fill("#extension-list", ".app, .ca")
+    page.select_option("#period","3m")
+    assert page.locator("#almanac").get_attribute("href") == "https://coolcode.ca/domainalmanac/?tld=.app&compare=.ca&also=&period=3m"
     page.get_by_role("button", name="Compare extensions").click()
     assert ".app" in page.locator("#extension-results").inner_text()
     page.fill("#keyword", "cloud")
     page.get_by_role("button", name="Find keyword").click()
     page.locator("#keyword-results tbody tr").first.wait_for()
     assert "Whole name" in page.locator("#keyword-results").inner_text()
+    page.fill("#keyword","another")
+    assert page.locator("#keyword-results tbody tr").count() == 0
+    page.fill("#extension-list",".ca,.com,.app,.games,unknown-example")
+    assert "first three" in page.locator("#almanac").inner_text()
+    assert "unknown-example" not in page.locator("#almanac").get_attribute("href")
 
 
 if __name__ == "__main__":

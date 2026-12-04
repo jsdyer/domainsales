@@ -45,7 +45,15 @@ function compare() {
   const missing = selected.filter(name => !Object.hasOwn(extensions, name));
   get("extension-status").textContent = !selected.length ? "Enter one or more extensions." :
     missing.length ? `No extension record for ${missing.join(", ")} in this capture.` : "";
-  table("extension-results", "Extension", selected.filter(name => Object.hasOwn(extensions, name))
+  const known = selected.filter(name => Object.hasOwn(extensions, name));
+  const picks = known.slice(0,3);
+  const query = new URLSearchParams({tld:picks[0] || "",compare:picks[1] || "",also:picks[2] || "",period});
+  const almanac = get("almanac");
+  almanac.href = "https://coolcode.ca/domainalmanac/" + (picks.length ? "?" + query : "");
+  almanac.textContent = picks.length
+    ? "Check " + picks.join(", ") + " in the latest Domain Market Almanac edition" + (known.length > 3 ? " (first three extensions)" : "")
+    : "Check the latest extension figures in Domain Market Almanac";
+  table("extension-results", "Extension", known
     .map(name => [name, extensions[name][period]]));
 }
 
@@ -80,6 +88,13 @@ async function keyword() {
 for (const [id, label] of Object.entries(periods)) get("period").add(new Option(label, id));
 get("extensions").addEventListener("submit", event => { event.preventDefault(); compare(); });
 get("period").addEventListener("change", compare);
+get("extension-list").addEventListener("input", compare);
+get("keyword").addEventListener("input", () => {
+  // An in-flight response for the previous word must not appear below a new input.
+  keywordRequest++;
+  get("keyword-results").replaceChildren();
+  get("keyword-status").textContent = get("keyword").value.trim() ? "Choose Find keyword to see these results." : "";
+});
 get("keywords").addEventListener("submit", event => { event.preventDefault(); keyword(); });
 try {
   [edition, extensions] = await Promise.all([load("data/index.json"), load("data/extensions.json")]);
