@@ -9,7 +9,7 @@ Explore selected NameBio retail keywords and compare recorded sales by placement
 
 The [NameBio free aggregate downloads](https://api.namebio.com/docs/#FreeEndpoints) provide extension-wide and retail keyword statistics. Prices are in USD. The keyword source includes retail sales of US$100 or more. Coverage reflects NameBio’s recorded sales. The project makes no requests to the provider when a visitor searches and uses the standard CoolCode aggregate visit counter.
 
-Reporting windows are relative to the saved edition. The Almanac link carries up to three recognized extensions and the selected period into its separately refreshed comparison. Check the date on each side before comparing counts. Editing a retail keyword clears the previous result.
+Open a comparison directly with `?extensions=.org,.ca`, as used by RegistrarWatch. Reporting windows are relative to the saved edition. The Almanac link carries up to three recognized extensions and the selected period into its separately refreshed comparison. Check the date on each side before comparing counts. Editing a retail keyword clears the previous result.
 
 ## Expand or customize
 

@@ -31,6 +31,10 @@ def main():
                 assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
                 assert not errors, errors
                 page.screenshot(path=str(screenshots / "mobile.png"), full_page=True)
+                page.goto(page.url.split("?")[0] + "?extensions=.org,.ca")
+                page.locator("#extension-results tbody tr").first.wait_for()
+                assert page.locator("#extension-results tbody tr").count() == 2
+                assert ".org" in page.locator("#extension-results").inner_text()
                 browser.close()
         finally:
             server.shutdown()
