@@ -57,3 +57,11 @@ thead{background:#103744;color:#fff}
 th,td{font-variant-numeric:tabular-nums}
 @media(min-width:48rem){#extensions{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto}#keywords{grid-template-columns:minmax(0,1fr) auto}}
 @media(max-width:40rem){header{font-size:.89rem}.panels button{width:100%}}
+#retail{scroll-margin-top:1rem;overflow-wrap:anywhere}
+#breakdown{margin-top:1.2rem;padding:1rem;background:var(--paper);border-radius:.5rem}
+#breakdown h3{margin-top:0}
+#position{max-width:24rem}
+#impact strong{display:block;font-variant-numeric:tabular-nums}
+.share{height:.85rem;background:#6e8e9a;border-radius:.3rem;overflow:hidden;margin-top:.7rem}
+.share span{display:block;height:100%;background:#e19812}
+#impact p{max-width:68ch}

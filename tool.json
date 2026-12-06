@@ -1,12 +1,15 @@
 {
   "id": "domainsales",
   "title": "Domain Sales",
-  "description": "Compare reported domain sales by extension or keyword using NameBio aggregates.",
+  "description": "Compare reported domain sales by extension or keyword. See how much one big sale changes the average price.",
   "category": "money",
   "tags": [
     "domains",
     "NameBio",
-    "sales"
+    "sales",
+    "Linux",
+    "domain prices",
+    "retail sales"
   ],
   "icon": "history",
   "url": "/domainsales/",

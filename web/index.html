@@ -6,7 +6,7 @@
   <meta name="description" content="{{DESCRIPTION}}">
   <title>Reported Domain Sales by Extension and Keyword · CoolCode</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg"><link rel="stylesheet" href="./style.css">
-  <script type="module" src="./app.mjs"></script>
+  <script type="module" src="./app.mjs?v=2"></script>
   {{VISIT_COUNTER}}
 </head>
 <body data-tool-id="{{TOOL_ID}}">
@@ -30,20 +30,31 @@
       <p id="extension-status" role="status"></p>
       <div class="table-scroll"><table id="extension-results"></table></div>
     </section>
-    <section>
+    <section id="retail">
       <h2>Look up a retail keyword</h2>
       <p>The extension and reporting window above do not filter these separate retail keyword figures.</p>
       <form id="keywords" class="panels">
-        <div><label for="keyword">One exact keyword</label><input id="keyword" value="bluenose" maxlength="100" required></div>
+        <div><label for="keyword">One exact keyword</label><input id="keyword" value="linux" maxlength="100" required></div>
         <div><button type="submit">Find keyword</button></div>
       </form>
+      <p>Try <a href="?keyword=linux#retail">Linux</a>, <a href="?keyword=cloud#retail">cloud</a> <a href="?keyword=bluenose#retail">bluenose</a> or <a href="?keyword=canada#retail">Canada</a>. Enter the word without an extension.</p>
       <p id="keyword-status" role="status"></p>
       <div class="table-scroll"><table id="keyword-results"></table></div>
+      <div id="breakdown" hidden>
+        <h3>How much does the biggest sale change the average?</h3>
+        <label for="position">Compare one position</label><select id="position"></select>
+        <div id="impact" aria-live="polite"></div>
+        <p><a id="permalink">Link to this comparison</a></p>
+      </div>
+      <details><summary>Which domains actually sold?</summary>
+        <p>Whole name means the word alone before the extension. Start, end and middle describe where it appears in a longer name. These are placement counts. The file gives no individual domains, extensions, sale dates, buyers or marketplaces.</p>
+        <p>For individual reports, open <a href="https://namebio.com/" rel="noreferrer">NameBio’s sale search</a>, enter the keyword and choose the matching placement. Its search coverage and access limits can differ. CoolCode does not send your keyword there.</p>
+      </details>
       <p>Keyword statistics include NameBio’s recorded retail sales of US$100 or more. Prices are arithmetic means, and individual sales and listing prices do not appear in these downloads.</p>
     </section>
     <!-- common-use-links -->
-    <aside aria-label="Privacy">Lookups use public, prebuilt data files. Opening Domain Market Almanac puts up to three listed extensions and the period in its address. Your keyword stays out of that link.</aside>
-    <section><h2>Source and coverage</h2><p>Data from <a href="https://api.namebio.com/docs/#FreeEndpoints">NameBio</a>. These figures describe sales NameBio recorded. They do not estimate the value of a specific name.</p></section>
+    <aside aria-label="Privacy">Lookups use public, prebuilt data files. Opening Domain Market Almanac puts up to three listed extensions and the period in its address. Your keyword stays out of that link. Opening or sharing a comparison link puts the word and position in its URL.</aside>
+    <section><h2>Source and coverage</h2><p>Data from <a href="https://api.namebio.com/docs/#FreeEndpoints">NameBio</a>. <a href="https://api.namebio.com/retailstats-download">Download the current keyword CSV</a> and look for the keyword row. Each position has a count, sum, average, maximum and standard deviation. The current download may differ from the saved edition above. These figures describe sales NameBio recorded. They do not estimate the value of a specific name.</p></section>
   </main>
   <footer>Part of <a href="https://coolcode.ca/">the CoolCode collection</a>. {{ISSUE_LINK}}</footer>
 </body>

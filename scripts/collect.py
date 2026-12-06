@@ -31,7 +31,15 @@ def series(row, groups):
         if count < 0:
             raise ValueError("Negative sale count")
         if count:
-            records[group] = [count, float(row[f"{group}_price_avg"]), float(row[f"{group}_price_max"])]
+            average = float(row[f"{group}_price_avg"])
+            high = int(row[f"{group}_price_max"])
+            records[group] = [count, average, high]
+            if groups == PLACEMENTS:
+                total = int(row[f"{group}_price_sum"])
+                spread = float(row[f"{group}_price_stddev"])
+                if high > total or total > count * high or spread < 0 or abs(total/count-average) > .00501:
+                    raise ValueError("Inconsistent retail keyword figures")
+                records[group].extend([total, spread])
     return records
 
 

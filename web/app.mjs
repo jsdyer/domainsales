@@ -1,4 +1,4 @@
-import { extensionList, keywordShard, periods, placements } from "./model.mjs";
+import { extensionList, keywordShard, periods, placements, impact } from "./model.mjs?v=2";
 
 const get = id => document.getElementById(id);
 const count = new Intl.NumberFormat("en-CA");
@@ -57,13 +57,63 @@ function compare() {
     .map(name => [name, extensions[name][period]]));
 }
 
-async function keyword() {
+let result;
+function node(tag,text) {
+  const el=document.createElement(tag);
+  if (text) el.textContent=text;
+  return el;
+}
+function explain() {
+  const position=get("position").value;
+  const stats=impact(result.values[position]);
+  const panel=get("impact");
+  panel.replaceChildren();
+  get("permalink").href="?"+new URLSearchParams({keyword:result.term,position})+"#retail";
+  const examples={exact:"word.tld",start:"wordshop.tld",end:"myword.tld",middle:"mywordshop.tld"};
+  panel.append(node("p","Example pattern · "+examples[position].replace("word",()=>result.term)+" (illustration only)"));
+  if (!stats) {
+    panel.append(node("p","This capture has no dollar total for that position."));
+    return;
+  }
+  const {n,average,high,total,spread,share,rest,remainingMean,pair}=stats;
+  const percent=new Intl.NumberFormat("en-CA",{style:"percent",maximumFractionDigits:1}).format(share);
+  panel.append(node("strong",count.format(n)+(n===1?" sale":" sales")+" totalling "+money.format(total)));
+  const bar=node("div");
+  bar.className="share";
+  bar.setAttribute("aria-hidden","true");
+  const fill=node("span");
+  fill.style.width=100*share+"%";
+  bar.append(fill);
+  panel.append(bar,node("p","The highest sale accounted for "+percent+" of the money ("+money.format(high)+")."));
+  if (n===1) {
+    panel.append(node("p","This single sale sets both the average and the high. Removing it leaves no comparison."));
+    return;
+  }
+  panel.append(node("p","Set that sale aside and the remaining "+count.format(n-1)+(n===2?" sale totals ":" sales total ")+money.format(rest)+"."),
+    node("strong","Average with all sales · "+money.format(average)),
+    node("strong","Average without one highest sale · "+money.format(remainingMean)));
+  const detail=node("details");
+  detail.append(node("summary",pair?"Which two prices fit these figures?":"How this comparison works"),
+    node("p","Subtract one highest price from the published total, then divide by the remaining count. If several sales tied for highest, only one is removed. This sensitivity check cannot predict the next sale."),
+    node("p","NameBio reports a standard deviation of "+money.format(spread)+". This describes how spread out the prices were around the average."));
+  if (pair) detail.append(node("p","One possible reconstruction is "+money.format(pair[0])+" and "+money.format(pair[1])+" alongside the highest sale. Only this pair fits if prices are whole US dollars of at least $100 and the published spread is a population standard deviation rounded to cents. These amounts are inferred. No individual transaction or extension is identified."));
+  panel.append(detail);
+}
+get("position").addEventListener("change",explain);
+function clearKeyword() {
+  get("keyword-results").replaceChildren();
+  get("breakdown").hidden=true;
+  get("impact").replaceChildren();
+  get("permalink").removeAttribute("href");
+}
+
+async function keyword(preferred="") {
   if (!edition) return;
   const request = ++keywordRequest;
   const term = get("keyword").value.trim().toLowerCase();
   const shard = keywordShard(term);
   const status = get("keyword-status");
-  get("keyword-results").replaceChildren();
+  clearKeyword();
   status.textContent = "Looking up the published keyword…";
   try {
     if (edition.shards.includes(shard) && !shards.has(shard)) {
@@ -77,6 +127,14 @@ async function keyword() {
     if (!records || !Object.hasOwn(records, term)) {
       status.textContent = `No retail keyword record for “${term}” in this capture.`;
       return;
+    }
+    result={term,values:records[term]};
+    const options=Object.entries(placements).filter(([id])=>result.values[id]?.[0]);
+    get("position").replaceChildren(...options.map(([id,label])=>new Option(label,id)));
+    if (options.some(([id])=>id===preferred)) get("position").value=preferred;
+    if (options.length) {
+      explain();
+      get("breakdown").hidden=false;
     }
     status.textContent = `Retail keyword: ${term}`;
     table("keyword-results", "Position", Object.entries(placements).map(([id, label]) => [label, records[term][id]]));
@@ -92,7 +150,7 @@ get("extension-list").addEventListener("input", compare);
 get("keyword").addEventListener("input", () => {
   // An in-flight response for the previous word must not appear below a new input.
   keywordRequest++;
-  get("keyword-results").replaceChildren();
+  clearKeyword();
   get("keyword-status").textContent = get("keyword").value.trim() ? "Choose Find keyword to see these results." : "";
 });
 get("keywords").addEventListener("submit", event => { event.preventDefault(); keyword(); });
@@ -103,10 +161,10 @@ try {
   const requested = params.get("extensions")?.trim();
   if (requested && requested.length <= 300) get("extension-list").value = requested;
   compare();
-  const preset = params.get("keyword");
+  const preset = params.get("keyword") || get("keyword").value;
   if (preset && preset.length <= 100) {
     get("keyword").value = preset;
-    keyword();
+    keyword(params.get("position"));
   }
 } catch (error) {
   get("capture").textContent = error.message;

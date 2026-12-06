@@ -4,12 +4,14 @@ Compare reported domain-name sales across extensions and look up aggregate retai
 
 <!-- coolcode:guide -->
 Compare .ca, .com, .games and .lol for the past year, then switch to all-time retail. Use “cloud” to see how recorded retail sales differ when the keyword is the whole name, at the start, at the end or in the middle.
-Explore selected NameBio retail keywords and compare recorded sales by placement.
+Try **linux**. Switch between the whole name and longer names. See the share of the money from one highest sale and how much the average changes when you remove it.
 <!-- /coolcode:guide -->
 
 The [NameBio free aggregate downloads](https://api.namebio.com/docs/#FreeEndpoints) provide extension-wide and retail keyword statistics. Prices are in USD. The keyword source includes retail sales of US$100 or more. Coverage reflects NameBio’s recorded sales. The project makes no requests to the provider when a visitor searches and uses the standard CoolCode aggregate visit counter.
 
 Open a comparison directly with `?extensions=.org,.ca`, as used by RegistrarWatch. Reporting windows are relative to the saved edition. The Almanac link carries up to three recognized extensions and the selected period into its separately refreshed comparison. Check the date on each side before comparing counts. Editing a retail keyword clears the previous result.
+
+The keyword arrays contain count, mean, high, total and standard deviation in that order. Use the source total to avoid rounding error. For three observations the optional estimate checks whether exactly one pair of whole-dollar prices of at least USD 100 fits the remaining sum, high and rounded population spread. This is conditional arithmetic. The download contains no identified transactions. A keyword and position enter the URL only through an explicit link such as `?keyword=linux&position=exact#retail`.
 
 ## Expand or customize
 
