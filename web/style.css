@@ -40,3 +40,20 @@ details { margin-block: 1rem; }
 summary { cursor: pointer; font-weight: 650; }
 .print-only { display: none; }
 @media print { header, footer, h1 + p, .actions, form, aside, .no-print { display: none; } .print-only { display: block; } main, section { width: 100%; padding: 0; margin: 0; border: 0; } }
+
+/* Keep prices aligned and the reporting window next to the comparison action. */
+:root{--paper:#edf5f7;--surface:#fff;--ink:#103744;--muted:#385663;--line:#a8c1ca;--accent:#ffcb71}
+@media(prefers-color-scheme:dark){:root{--paper:#0b242d;--surface:#103744;--ink:#f0fbff;--muted:#c1d8de;--line:#537987}}
+header{align-items:center;padding-block:.55rem;gap:.4rem 1rem}
+header a:first-child{padding:.65rem 0 .65rem 3.3rem;background:url(favicon.svg) left center/2.8rem no-repeat}
+main{padding-block:1rem}
+h1{font-size:clamp(1.8rem,4vw,3rem);max-width:31ch;text-wrap:balance}
+main>p{margin:.55rem 0}
+section{margin-block:1rem;padding:clamp(.85rem,2vw,1.35rem);border-radius:.55rem;border-top:4px solid #148191}
+section h2{margin-bottom:.35rem}
+section h2+p{margin-top:0}
+.panels{align-items:end;gap:.65rem}
+thead{background:#103744;color:#fff}
+th,td{font-variant-numeric:tabular-nums}
+@media(min-width:48rem){#extensions{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto}#keywords{grid-template-columns:minmax(0,1fr) auto}}
+@media(max-width:40rem){header{font-size:.89rem}.panels button{width:100%}}
