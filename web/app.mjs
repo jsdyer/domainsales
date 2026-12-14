@@ -158,6 +158,8 @@ try {
   [edition, extensions] = await Promise.all([load("data/index.json"), load("data/extensions.json")]);
   get("capture").textContent = `Retrieved ${edition.retrieved} · ${count.format(edition.extensions)} extensions · ${count.format(edition.keywords)} retail keywords`;
   const params = new URL(location.href).searchParams;
+  const windowId = params.get("period");
+  if (Object.hasOwn(periods, windowId)) get("period").value = windowId;
   const requested = params.get("extensions")?.trim();
   if (requested && requested.length <= 300) get("extension-list").value = requested;
   compare();
