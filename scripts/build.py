@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 
 from search_metadata import add_search_metadata
 from profiles import publish_profiles
+from sales_checks import validate_capture
 
 ROOT = Path(__file__).resolve().parents[1]
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -142,6 +143,7 @@ def build(root=ROOT):
             body = render_page(definition.read_text(encoding="utf-8"), preset, "../")
             (directory / "index.html").write_text(body, encoding="utf-8")
         if tool["id"] == "domainsales" and tool["source"].rstrip("/") == "https://github.com/jsdyer/domainsales":
+            validate_capture(stage / "data")
             publish_profiles(stage, tool)
         (stage / ".nojekyll").touch()
         add_tool_navigation(stage)

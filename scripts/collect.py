@@ -5,46 +5,122 @@ from datetime import date
 import io
 import json
 from pathlib import Path
-import re
+import tempfile
 from urllib.request import Request, urlopen
+
+from sales_checks import (PERIODS, PLACEMENTS, check_extension, check_values, normalize,
+                          shard_for, validate_capture)
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = "https://api.namebio.com"
-PERIODS = ("all", "all_retail", "all_wholesale", "5y", "3y", "2y", "1y", "3m", "1m", "1w")
-PLACEMENTS = ("exact", "start", "end", "middle")
+LIMIT = 20_000_000
+FIELDS = ("sale_count", "price_avg", "price_max", "price_sum", "price_stddev")
 
 
 def read_rows(path, endpoint):
     if path:
-        text = path.read_text(encoding="utf-8-sig")
+        payload = path.read_bytes()
     else:
         request = Request(f"{SOURCE}/{endpoint}", headers={"User-Agent": "CoolCode Domain Sales"})
         with urlopen(request, timeout=45) as response:
-            text = response.read(20_000_000).decode("utf-8-sig")
-    return csv.DictReader(io.StringIO(text))
+            payload = response.read(LIMIT + 1)
+    if len(payload) > LIMIT:
+        raise ValueError(f"{endpoint} exceeds the capture limit")
+    reader = csv.DictReader(io.StringIO(payload.decode('utf-8-sig'), newline=''), strict=True)
+    headers = reader.fieldnames or []
+    if not headers or len(set(headers)) != len(headers):
+        raise ValueError(f"Missing or duplicate CSV headers in {endpoint}")
+    for row in reader:
+        if None in row or None in row.values():
+            raise ValueError(f"Wrong field count in {endpoint} at line {reader.line_num}")
+        yield row
 
 
 def series(row, groups):
     records = {}
     for group in groups:
-        count = int(row[f"{group}_sale_count"])
-        if count < 0:
-            raise ValueError("Negative sale count")
-        if count:
-            average = float(row[f"{group}_price_avg"])
-            high = int(row[f"{group}_price_max"])
-            records[group] = [count, average, high]
-            if groups == PLACEMENTS:
-                total = int(row[f"{group}_price_sum"])
-                spread = float(row[f"{group}_price_stddev"])
-                if high > total or total > count * high or spread < 0 or abs(total/count-average) > .00501:
-                    raise ValueError("Inconsistent retail keyword figures")
-                records[group].extend([total, spread])
+        try:
+            fields = [row[f"{group}_{key}"] for key in FIELDS]
+            values = [cast(value) for cast, value in zip((int, float, int, int, float), fields)]
+        except (KeyError, ValueError) as exc:
+            raise ValueError(f"Missing or invalid {group} sales field") from exc
+        if any(values):
+            check_values(values, retail=groups == PLACEMENTS, full=True)
+            records[group] = values
+    if not records:
+        raise ValueError("No sales metrics in source row")
     return records
+
+
+def extension_rows(rows):
+    merged = {}
+    for row in rows:
+        name = normalize(row['extension'], extension=True)
+        incoming = series(row, PERIODS)
+        # NameBio can put retail and wholesale on complementary rows under
+        # differently padded names. Overlap is ambiguous, even for equal counts.
+        existing = merged.setdefault(name, {})
+        overlap = existing.keys() & incoming.keys()
+        if overlap:
+            raise ValueError(f"Overlapping periods for {name}: {sorted(overlap)}")
+        existing.update(incoming)
+    for name, records in merged.items():
+        check_extension(name, records, full=True)
+    return {name: {key: records[key][:3] for key in PERIODS if key in records}
+            for name, records in merged.items()}
+
+
+def keyword_rows(rows):
+    keywords = {}
+    for row in rows:
+        name = normalize(row['keyword'])
+        shard = keywords.setdefault(shard_for(name), {})
+        if name in shard:
+            raise ValueError(f"Duplicate keyword {name!r}")
+        shard[name] = series(row, PLACEMENTS)
+    return keywords
 
 
 def write_json(path, contents):
     path.write_text(json.dumps(contents, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n", encoding="utf-8")
+
+
+def publish(data, extensions, keywords, retrieved):
+    keyword_count = sum(map(len, keywords.values()))
+    if data.exists():
+        # Only this tool's generated lookup files may be retired on refresh.
+        for path in data.rglob("*"):
+            relative = path.relative_to(data).as_posix()
+            if path.is_symlink() or not (
+                    (relative == "keywords" and path.is_dir()) or
+                    (relative in {"extensions.json", "index.json"} and path.is_file()) or
+                    (path.parent == data / "keywords" and path.is_file()
+                     and len(path.stem) == 1 and path.stem == shard_for(path.stem)
+                     and path.suffix == ".json")):
+                raise ValueError(f"Unexpected file in capture directory: {relative}")
+    # Validate a complete replacement, including shard membership, before
+    # moving any saved data. Retired shards cannot leak into a new edition.
+    with tempfile.TemporaryDirectory(dir=data.parent) as temporary:
+        stage = Path(temporary) / 'new'
+        backup = Path(temporary) / 'prior'
+        (stage / 'keywords').mkdir(parents=True)
+        for shard, contents in keywords.items():
+            if not contents or shard != shard_for(next(iter(contents))):
+                raise ValueError('Invalid keyword shard')
+            write_json(stage / 'keywords' / f'{shard}.json', contents)
+        write_json(stage / 'extensions.json', extensions)
+        write_json(stage / 'index.json', {"retrieved": retrieved, "extensions": len(extensions),
+                                         "keywords": keyword_count, "shards": sorted(keywords)})
+        validate_capture(stage)
+        if data.exists():
+            data.rename(backup)
+        try:
+            stage.rename(data)
+        except OSError:
+            if backup.exists():
+                backup.rename(data)
+            raise
+    print(f"Imported {len(extensions)} extensions and {keyword_count} keywords")
 
 
 def main():
@@ -52,26 +128,9 @@ def main():
     parser.add_argument("--extensions", type=Path)
     parser.add_argument("--keywords", type=Path)
     args = parser.parse_args()
-    extensions = {}
-    keywords = {}
-    for row in read_rows(args.extensions, "tldstats-download"):
-        extensions[row["extension"].lower()] = series(row, PERIODS)
-    for row in read_rows(args.keywords, "retailstats-download"):
-        name = row["keyword"].strip().lower()
-        if name:
-            shard = name[0] if re.fullmatch("[a-z0-9]", name[0]) else "_"
-            keywords.setdefault(shard, {})[name] = series(row, PLACEMENTS)
-    keyword_count = sum(map(len, keywords.values()))
-    if len(extensions) < 100 or keyword_count < 1000 or not {".ca", ".com"} <= extensions.keys():
-        raise ValueError("Source capture does not contain expected coverage")
-    data = ROOT / "web/data"
-    (data / "keywords").mkdir(parents=True, exist_ok=True)
-    for shard, contents in keywords.items():
-        write_json(data / "keywords" / f"{shard}.json", contents)
-    write_json(data / "extensions.json", extensions)
-    write_json(data / "index.json", {"retrieved": date.today().isoformat(), "extensions": len(extensions),
-                                    "keywords": keyword_count, "shards": sorted(keywords)})
-    print(f"Imported {len(extensions)} extensions and {keyword_count} keywords")
+    extensions = extension_rows(read_rows(args.extensions, "tldstats-download"))
+    keywords = keyword_rows(read_rows(args.keywords, "retailstats-download"))
+    publish(ROOT / "web/data", extensions, keywords, date.today().isoformat())
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import json
 import os
 import shutil
 import tempfile
@@ -51,6 +52,18 @@ def exercise(page):
     assert page.locator("#almanac").get_attribute("href") == "https://coolcode.ca/domainalmanac/?tld=.app&compare=.ca&also=&period=3m"
     page.get_by_role("button", name="Compare extensions").click()
     assert ".app" in page.locator("#extension-results").inner_text()
+    # A padded extension split across two source rows must be reachable
+    # through the same normalized name in all periods.
+    sales = json.loads((ROOT / "web/data/extensions.json").read_text())
+    page.fill("#extension-list", ".BOT, .in.com")
+    for period in ("all_retail", "5y", "all_wholesale"):
+        page.select_option("#period", period)
+        page.get_by_role("button", name="Compare extensions").click()
+        rows = page.locator("#extension-results tbody tr")
+        assert rows.count() == 2
+        for index, key in enumerate((".bot", ".in.com")):
+            cells = rows.nth(index).locator("td")
+            assert cells.first.inner_text() == f"{sales[key].get(period, [0])[0]:,}"
     page.fill("#keyword", "cloud")
     page.get_by_role("button", name="Find keyword").click()
     page.locator("#keyword-results tbody tr").first.wait_for()
