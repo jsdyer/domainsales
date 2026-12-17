@@ -110,3 +110,31 @@ class PublicationTests(unittest.TestCase):
         index.write_text(json.dumps({**read_object(index), 'keywords': 1001}))
         with self.assertRaisesRegex(ValueError, 'Keyword count'):
             validate_capture(self.data)
+
+    def test_old_and_invalid_fingerprint_replays_leave_current_edition_untouched(self):
+        with self.assertRaisesRegex(ValueError, "newer"):
+            publish(self.data, self.ext, self.keywords, '2026-12-05')
+        with self.assertRaisesRegex(ValueError, "fingerprint"):
+            publish(self.data, self.ext, self.keywords, '2026-12-07', extension_sha256='bad')
+        self.assertEqual(read_object(self.data / 'index.json')['retrieved'], '2026-12-06')
+
+    def test_replay_requires_both_files_and_original_date(self):
+        import collect
+        from hashlib import sha256
+        from contextlib import redirect_stderr
+        import io
+        with patch.object(collect, 'urlopen', side_effect=AssertionError("unexpected download")):
+            for args in [['--extensions', 'x'], ['--keywords', 'k', '--extensions', 'x'],
+                         ['--keywords', 'k', '--extensions', 'x', '--as-of', '2999-01-01']]:
+                with self.assertRaises(SystemExit), redirect_stderr(io.StringIO()):
+                    collect.main(args)
+            csv = self.data.parent / 'test.csv'
+            original = b'extension,number\r\n.ca,42\r\n'
+            csv.write_bytes(original)
+            with patch.object(collect, "ROOT", self.data.parent), \
+                    patch.object(collect, 'extension_rows', side_effect=lambda rows: list(rows)), \
+                    patch.object(collect, 'keyword_rows', side_effect=lambda rows: list(rows)), \
+                    patch.object(collect, 'publish') as publish_mock:
+                collect.main(['--keywords', str(csv), '--extensions', str(csv), '--as-of', '2021-09-15'])
+                self.assertEqual(publish_mock.call_args.args[3], '2021-09-15')
+                self.assertEqual(publish_mock.call_args.kwargs['extension_sha256'], sha256(original).hexdigest())

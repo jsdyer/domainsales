@@ -6,7 +6,7 @@
   <meta name="description" content="{{DESCRIPTION}}">
   <title>Reported Domain Sales by Extension and Keyword · CoolCode</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg"><link rel="stylesheet" href="./style.css">
-  <script type="module" src="./app.mjs?v=2"></script>
+  <script type="module" src="./app.mjs?v=3"></script>
   {{VISIT_COUNTER}}
 </head>
 <body data-tool-id="{{TOOL_ID}}">
@@ -20,19 +20,21 @@
     <p id="capture" role="status">Loading the published NameBio capture…</p>
     <section>
       <h2>Compare extensions</h2>
-      <p>Each reporting window ends at the saved edition above. Counts can differ in a later edition as the window moves.</p>
+      <p>Each window ends at the date shown for that edition. All prices are in US dollars.</p>
       <form id="extensions" class="panels">
         <div><label for="extension-list">Extensions, separated by commas</label><input id="extension-list" value=".ca, .com, .games, .lol" maxlength="300"></div>
         <div><label for="period">Reporting window</label><select id="period"></select></div>
         <div><button type="submit">Compare extensions</button></div>
       </form>
-      <p><a id="almanac" href="https://coolcode.ca/domainalmanac/">Check the latest extension figures in Domain Market Almanac</a></p>
+      <div class="actions"><button type="button" id="compare-editions" disabled>Compare with Domain Market Almanac</button></div>
+      <p id="edition-status" role="status">Load both editions here. This check sends no search terms.</p>
       <p id="extension-status" role="status"></p>
       <div class="table-scroll"><table id="extension-results"></table></div>
+      <p><a id="almanac" href="https://coolcode.ca/domainalmanac/">Check the latest extension figures in Domain Market Almanac</a></p>
     </section>
     <section id="retail">
       <h2>Look up a retail keyword</h2>
-      <p>The extension and reporting window above do not filter these separate retail keyword figures.</p>
+      <p>Retail keywords use the saved Domain Sales edition. Changing extension or window leaves them unchanged.</p>
       <form id="keywords" class="panels">
         <div><label for="keyword">One exact keyword</label><input id="keyword" value="linux" maxlength="100" required></div>
         <div><button type="submit">Find keyword</button></div>

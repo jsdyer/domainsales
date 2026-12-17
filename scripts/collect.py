@@ -1,7 +1,8 @@
 """Capture the two NameBio aggregate downloads as static, attributed lookup files."""
 import argparse
 import csv
-from datetime import date
+from datetime import date, datetime, timezone
+from hashlib import sha256
 import io
 import json
 from pathlib import Path
@@ -17,7 +18,7 @@ LIMIT = 20_000_000
 FIELDS = ("sale_count", "price_avg", "price_max", "price_sum", "price_stddev")
 
 
-def read_rows(path, endpoint):
+def read_rows(path, endpoint, *, digest=None):
     if path:
         payload = path.read_bytes()
     else:
@@ -26,6 +27,8 @@ def read_rows(path, endpoint):
             payload = response.read(LIMIT + 1)
     if len(payload) > LIMIT:
         raise ValueError(f"{endpoint} exceeds the capture limit")
+    if digest is not None:
+        digest.update(payload)
     reader = csv.DictReader(io.StringIO(payload.decode('utf-8-sig'), newline=''), strict=True)
     headers = reader.fieldnames or []
     if not headers or len(set(headers)) != len(headers):
@@ -85,8 +88,12 @@ def write_json(path, contents):
     path.write_text(json.dumps(contents, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n", encoding="utf-8")
 
 
-def publish(data, extensions, keywords, retrieved):
+def publish(data, extensions, keywords, retrieved, *, extension_sha256=None):
     keyword_count = sum(map(len, keywords.values()))
+    if (data / 'index.json').is_file():
+        previous = json.loads((data / 'index.json').read_text(encoding='utf-8'))
+        if retrieved < previous['retrieved']:
+            raise ValueError('A newer capture already exists')
     if data.exists():
         # Only this tool's generated lookup files may be retired on refresh.
         for path in data.rglob("*"):
@@ -109,8 +116,11 @@ def publish(data, extensions, keywords, retrieved):
                 raise ValueError('Invalid keyword shard')
             write_json(stage / 'keywords' / f'{shard}.json', contents)
         write_json(stage / 'extensions.json', extensions)
-        write_json(stage / 'index.json', {"retrieved": retrieved, "extensions": len(extensions),
-                                         "keywords": keyword_count, "shards": sorted(keywords)})
+        metadata = {"retrieved": retrieved, "extensions": len(extensions),
+                    "keywords": keyword_count, "shards": sorted(keywords)}
+        if extension_sha256 is not None:
+            metadata["extension_sha256"] = extension_sha256
+        write_json(stage / 'index.json', metadata)
         validate_capture(stage)
         if data.exists():
             data.rename(backup)
@@ -123,14 +133,25 @@ def publish(data, extensions, keywords, retrieved):
     print(f"Imported {len(extensions)} extensions and {keyword_count} keywords")
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--extensions", type=Path)
     parser.add_argument("--keywords", type=Path)
-    args = parser.parse_args()
-    extensions = extension_rows(read_rows(args.extensions, "tldstats-download"))
+    parser.add_argument("--as-of", type=date.fromisoformat, help="UTC retrieval date of both saved CSV files")
+    args = parser.parse_args(argv)
+    today = datetime.now(timezone.utc).date()
+    replay = [args.extensions, args.keywords, args.as_of]
+    if any(replay) and not all(replay):
+        parser.error("A replay needs both CSV files and their original --as-of date")
+    if args.as_of and args.as_of > today:
+        parser.error("A capture cannot have a future date")
+    digest = sha256()
+    extensions = extension_rows(read_rows(args.extensions, "tldstats-download", digest=digest))
     keywords = keyword_rows(read_rows(args.keywords, "retailstats-download"))
-    publish(ROOT / "web/data", extensions, keywords, date.today().isoformat())
+    if not args.as_of and datetime.now(timezone.utc).date() != today:
+        raise ValueError("Downloads crossed UTC midnight. Retry for a single dated edition.")
+    publish(ROOT / "web/data", extensions, keywords, (args.as_of or today).isoformat(),
+            extension_sha256=digest.hexdigest())
 
 
 if __name__ == "__main__":

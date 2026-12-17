@@ -37,3 +37,52 @@ export function impact(values) {
   return {n,average,high,total,spread,share:high/total,rest:total-high,
     remainingMean:n>1?(total-high)/(n-1):null,pair:possiblePair(values)};
 }
+
+// The Almanac carries explicit zero windows. Domain Sales omits just those
+// windows. Absence of an entire extension in either file is a different case.
+export function almanacEdition(data, saved, extensions) {
+  const checked = data.checked_at;
+  const invalid = () => { throw Error("Cannot verify the Almanac figures."); };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(checked) || !Number.isFinite(Date.parse(checked)) ||
+      new Date(checked).toISOString().slice(0,10) !== checked ||
+      data.download_url !== "https://api.namebio.com/tldstats-download" ||
+      !data.attribution?.includes("Prices in US dollars.") ||
+      !/^[a-f0-9]{64}$/.test(data.source_sha256) ||
+      !Array.isArray(data.records) || !data.records.length ||
+      !Number.isSafeInteger(data.source_rows) || data.source_rows < data.records.length) invalid();
+
+  const byName = new Map();
+  const sameFile = data.source_sha256 === saved.extension_sha256;
+  for (const row of data.records) {
+    const key = row.extension.trim().toLowerCase();
+    if (!/^(?:[.][^.,\s/]+)+$/u.test(key) || byName.has(key)) invalid();
+    const stats = {};
+    for (const period of Object.keys(periods)) {
+      const {sale_count:n, price_sum:sum, price_avg:avg, price_max:high} = row.periods[period] ?? {};
+      if (![n, sum, high].every(v => Number.isSafeInteger(v) && v >= 0) ||
+          !Number.isFinite(avg) || avg < 0 || avg > high || sum < high || sum > high * n ||
+          (n ? !high || Math.abs(sum / n - avg) > 0.00501 : avg !== 0)) invalid();
+      if (sameFile) {
+        const capture = extensions[key]?.[period] ?? [0, 0, 0];
+        if (capture[0] !== n || capture[1] !== avg || capture[2] !== high) invalid();
+      }
+      if (n) stats[period] = [n, avg, high];
+    }
+    const {all, all_retail:retail, all_wholesale:wholesale} = row.periods;
+    if (!all.sale_count || all.sale_count !== retail.sale_count + wholesale.sale_count ||
+        all.price_sum !== retail.price_sum + wholesale.price_sum ||
+        all.price_max !== Math.max(retail.price_max, wholesale.price_max)) invalid();
+    // Windows are nested within one file. Never enforce this across dates.
+    let wider = all;
+    for (const period of ["5y", "3y", "2y", "1y", "3m", "1m", "1w"]) {
+      const current = row.periods[period];
+      if (current.sale_count > wider.sale_count || current.price_sum > wider.price_sum ||
+          current.price_max > wider.price_max || (current.sale_count === wider.sale_count &&
+          (current.price_sum !== wider.price_sum || current.price_max !== wider.price_max))) invalid();
+      wider = current;
+    }
+    byName.set(key, stats);
+  }
+  if (sameFile && byName.size !== Object.keys(extensions).length) invalid();
+  return {checked, byName, sameFile};
+}

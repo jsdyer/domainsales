@@ -88,6 +88,8 @@ def validate_capture(directory):
     edition = read_object(directory / 'index.json')
     if date.fromisoformat(edition['retrieved']).isoformat() != edition['retrieved']:
         raise ValueError('Invalid retrieval date')
+    if 'extension_sha256' in edition and not re.fullmatch(r'[a-f0-9]{64}', edition['extension_sha256']):
+        raise ValueError('Invalid extension source fingerprint')
     extensions = read_object(directory / 'extensions.json')
     if (len(extensions) < 100 or len(extensions) != edition['extensions']
             or not {'.ca', '.com'} <= extensions.keys()):

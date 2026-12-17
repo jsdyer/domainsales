@@ -65,3 +65,18 @@ th,td{font-variant-numeric:tabular-nums}
 .share{height:.85rem;background:#6e8e9a;border-radius:.3rem;overflow:hidden;margin-top:.7rem}
 .share span{display:block;height:100%;background:#e19812}
 #impact p{max-width:68ch}
+#compare-editions { background: var(--paper); color: var(--ink); }
+#edition-status, #extension-status, #almanac { overflow-wrap: anywhere; }
+#edition-status { color: var(--muted); margin-block: .5rem; }
+#extension-results caption { text-align: left; font-weight: 650; padding-block: .4rem; }
+#extension-results small { display: block; font-weight: 500; color: var(--muted); }
+#extension-results.paired tbody tr:nth-child(even) { background: var(--paper); }
+/* Keep both dates, counts and USD figures visible together on a phone. */
+@media (max-width: 40rem) {
+  .table-scroll table, .table-scroll caption, .table-scroll tbody, .table-scroll tbody tr { display: block; }
+  .table-scroll thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table-scroll tbody tr { border-top: 1px solid var(--line); padding: .4rem; }
+  .table-scroll tbody th, .table-scroll td { display: flex; flex-wrap: wrap; justify-content: space-between;
+    padding: 0; gap: 0 .5rem; border: 0; overflow-wrap: anywhere; }
+  .table-scroll td[data-label]::before { content: attr(data-label); color: var(--muted); }
+}
